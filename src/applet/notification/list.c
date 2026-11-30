@@ -7,14 +7,30 @@
 #include <euicc/tostr.h>
 #include <lpac/utils.h>
 
+#include <getopt.h>
 #include <stdio.h>
 #include <unistd.h>
 
-static int applet_main(__attribute__((unused)) int argc, __attribute__((unused)) char **argv) {
+static int applet_main(int argc, char **argv) {
     _cleanup_es10b_notification_metadata_list_ struct es10b_notification_metadata_list *notifications = NULL,
                                                                                        *rptr = NULL;
     cJSON *jdata = NULL;
 
+    static const char *opt_string = "h";
+    int opt;
+    while ((opt = getopt(argc, argv, opt_string)) != -1) {
+        switch (opt) {
+        case 'h':
+            printf("Usage: %s\n", argv[0]);
+            return 0;
+        default:
+            return -1;
+        }
+    }
+
+    const int ret_init = main_init_euicc();
+    if (ret_init != 0)
+        return ret_init;
     if (es10b_list_notification(&euicc_ctx, &notifications)) {
         jprint_error("es10b_list_notification", NULL);
         return -1;

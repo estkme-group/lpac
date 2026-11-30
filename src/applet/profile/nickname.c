@@ -3,6 +3,7 @@
 
 #include <euicc/es10c.h>
 
+#include <getopt.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,18 +14,34 @@ static int applet_main(int argc, char **argv) {
     const char *iccid;
     const char *new_name;
 
-    if (argc < 2) {
+    static const char *opt_string = "h";
+    int opt;
+    while ((opt = getopt(argc, argv, opt_string)) != -1) {
+        switch (opt) {
+        case 'h':
+            printf("Usage: %s [iccid] [new_name]\n", argv[0]);
+            printf("\t[new_name]: optional\n");
+            return 0;
+        default:
+            return -1;
+        }
+    }
+    if (optind >= argc) {
         printf("Usage: %s [iccid] [new_name]\n", argv[0]);
         printf("\t[new_name]: optional\n");
         return -1;
     }
 
-    iccid = argv[1];
-    if (argc > 2) {
-        new_name = argv[2];
+    iccid = argv[optind];
+    if (optind + 1 < argc) {
+        new_name = argv[optind + 1];
     } else {
         new_name = "";
     }
+
+    const int ret_init = main_init_euicc();
+    if (ret_init != 0)
+        return ret_init;
 
     if ((ret = es10c_set_nickname(&euicc_ctx, iccid, new_name))) {
         const char *reason;

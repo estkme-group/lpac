@@ -85,6 +85,9 @@ static int applet_main(__attribute__((unused)) const int argc, __attribute__((un
     char *eid = NULL;
     uint32_t seqNumber = 0;
 
+    const int ret_init = main_init_euicc();
+    if (ret_init != 0)
+        return ret_init;
     if (es10c_get_eid(&euicc_ctx, &eid) != 0) {
         jprint_error("es10c_get_eid", NULL);
         return -1;

@@ -18,6 +18,13 @@ static int applet_main(int argc, char **argv) {
 
     smdp = argv[1];
 
+
+    const int ret_init = main_init_euicc();
+
+    if (ret_init != 0)
+
+        return ret_init;
+
     if (es10a_set_default_dp_address(&euicc_ctx, smdp)) {
         jprint_error("es10a_set_default_dp_address", NULL);
         return -1;
