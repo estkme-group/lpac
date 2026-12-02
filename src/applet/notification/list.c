@@ -11,8 +11,8 @@
 #include <unistd.h>
 
 static int applet_main(__attribute__((unused)) int argc, __attribute__((unused)) char **argv) {
-    _cleanup_es10b_notification_metadata_list_ struct es10b_notification_metadata_list *notifications = NULL,
-                                                                                       *rptr = NULL;
+    _cleanup_es10b_notification_metadata_list_ struct es10b_notification_metadata_list *notifications = NULL;
+    struct es10b_notification_metadata_list *rptr = NULL;
     cJSON *jdata = NULL;
 
     if (es10b_list_notification(&euicc_ctx, &notifications)) {
