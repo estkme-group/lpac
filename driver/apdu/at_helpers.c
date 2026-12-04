@@ -40,7 +40,7 @@ void at_apply_hex_case(char *hex) {
 
     for (char *p = hex; *p != '\0'; p++) {
         if (*p >= 'a' && *p <= 'f') {
-            *p -= 'a' - 'A';
+            *p = (char)toupper((unsigned char)*p);
         }
     }
 }
