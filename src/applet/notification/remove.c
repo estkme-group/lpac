@@ -61,6 +61,10 @@ static int applet_main(int argc, char **argv) {
                                                                                            *rptr = NULL;
 
         jprint_progress("es10b_list_notification", NULL);
+
+        const int ret_init = main_init_euicc();
+        if (ret_init != 0)
+            return ret_init;
         if (es10b_list_notification(&euicc_ctx, &notifications)) {
             jprint_error("es10b_list_notification", NULL);
             return -1;
