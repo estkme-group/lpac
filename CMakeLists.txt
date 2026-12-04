@@ -114,12 +114,14 @@ endif ()
 
 add_subdirectory(cjson-ext)
 add_subdirectory(euicc)
-if (BUILD_TESTING)
-    add_subdirectory(tests)
-endif ()
 
 if (NOT LPAC_BUILD_LIBEUICC_ONLY)
     add_subdirectory(utils)
     add_subdirectory(driver)
     add_subdirectory(src)
+endif ()
+
+# tests/ needs the options and find modules of the subdirectories above
+if (BUILD_TESTING)
+    add_subdirectory(tests)
 endif ()
