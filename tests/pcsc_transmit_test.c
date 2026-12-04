@@ -1,8 +1,8 @@
 #include <criterion/criterion.h>
 #include <criterion/parameterized.h>
 
-#include <PCSC/wintypes.h>
 #include <PCSC/winscard.h>
+#include <PCSC/wintypes.h>
 
 #include <stdlib.h>
 #include <string.h>
