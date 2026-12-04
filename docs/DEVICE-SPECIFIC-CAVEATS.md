@@ -32,8 +32,8 @@ Affected modems reported so far (all Qualcomm-based):
 | Foxconn T99W696 | <https://github.com/estkme-group/lpac/issues/428> |
 | Quectel RG502Q-EA | <https://github.com/estkme-group/lpac/pull/466>: same failure signature, wire-captured for both cases; with uppercase payloads a complete SGP.22 profile download ran over `AT+CSIM` in ~24 s |
 
-Solution: set `LPAC_APDU_AT_HEX=UPPER` when using the `at` or `at_csim`
+Solution: set `LPAC_APDU_AT_HEX=upper` when using the `at` or `at_csim`
 backend on these modems.
 
 No modem that requires the lowercase form has been documented so far, but the
-default stays `LOWER` since neither case is mandated for the TE.
+default stays `lower` since neither case is mandated for the TE.
