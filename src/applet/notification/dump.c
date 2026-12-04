@@ -54,7 +54,6 @@ static int applet_main(const int argc, char **argv) {
         }
     }
 
-
     const int ret_init = main_init_euicc();
 
     if (ret_init != 0)

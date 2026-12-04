@@ -18,7 +18,6 @@ static int applet_main(int argc, char **argv) {
 
     smdp = argv[1];
 
-
     const int ret_init = main_init_euicc();
 
     if (ret_init != 0)
