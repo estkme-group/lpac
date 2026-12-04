@@ -18,8 +18,7 @@ Test(hexutil_imei, last_octet_carries_check_digit_high) {
     /* the 15th digit '5' is the check digit: plain TBCD fills the odd
      * position as 0xF5 (F high, 5 low); the Octet8 exception flips it to
      * 0x5F (check digit HIGH, F filler LOW) per SGP.22 5.7.13 */
-    cr_assert_eq(out[bytes - 1], 0x5F,
-        "the last octet must be check-digit-high / F-low (got 0x%02X)", out[bytes - 1]);
+    cr_assert_eq(out[bytes - 1], 0x5F, "the last octet must be check-digit-high / F-low (got 0x%02X)", out[bytes - 1]);
 }
 
 Test(hexutil_imei, even_digit_imei_is_plain_tbcd) {
@@ -28,8 +27,7 @@ Test(hexutil_imei, even_digit_imei_is_plain_tbcd) {
     euicc_hexutil_gsmbcd2bin(out_tbcd, sizeof(out_tbcd), "35435111082478", 0);
     const int bytes = euicc_hexutil_imei2bin(out_imei, sizeof(out_imei), "35435111082478");
     cr_assert_eq(bytes, 7);
-    cr_assert_eq(memcmp(out_tbcd, out_imei, 7), 0,
-        "an even-digit IMEI has no nibble exception");
+    cr_assert_eq(memcmp(out_tbcd, out_imei, 7), 0, "an even-digit IMEI has no nibble exception");
 }
 
 Test(hexutil_imei, invalid_input_rejected) {
