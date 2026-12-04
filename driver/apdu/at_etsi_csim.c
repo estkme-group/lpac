@@ -41,7 +41,7 @@ static void apdu_interface_logic_channel_close(struct euicc_ctx *ctx, const uint
 static void apdu_interface_disconnect(struct euicc_ctx *ctx) {
     struct at_userdata *userdata = ctx->apdu.interface->userdata;
 
-    for (int channel = 1; channel <= AT_MAX_LOGICAL_CHANNELS; channel++) {
+    for (int channel = 1; channel < AT_MAX_LOGICAL_CHANNELS; channel++) {
         if (at_channel_get(userdata, channel) == NULL)
             continue;
         fprintf(stderr, "Cleaning up leaked APDU channel %d\n", channel);
