@@ -1,9 +1,11 @@
+#include <ctype.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "at_helpers.h"
+#include "at_hex_case.h"
 
 #include <lpac/utils.h>
 #include <unistd.h>
@@ -19,6 +21,46 @@ inline void at_warning_message(void) {
     } else {
         fprintf(stderr, "%s", message);
     }
+}
+
+// ETSI TS 127 007 defines the APDU payloads of AT+CSIM/AT+CGLA (and the AID of
+// AT+CCHO) as "hexadecimal character format; refer +CSCS", and its "HEX" TE
+// character set is defined — and every example given ("00 to FF", "032FE6") —
+// with uppercase digits only. Modems that reject one case at all reject the
+// lowercase form with a bare ERROR (e.g. Sierra EM7565, Foxconn T99W696,
+// Quectel RG502Q-EA); none is known that rejects the uppercase form. The
+// uppercase form is therefore the default, and LPAC_APDU_AT_HEX=lower restores
+// the lowercase form. See docs/DEVICE-SPECIFIC-CAVEATS.md.
+void at_hex_case_resolve(struct at_userdata *userdata) {
+    const char *env_value = getenv(ENV_AT_HEX);
+    bool from_env = env_value != NULL && env_value[0] != '\0';
+
+    int hex_case = AT_HEX_CASE_DEFAULT;
+    if (from_env) {
+        hex_case = at_hex_case_parse(env_value);
+        if (hex_case < 0) {
+            fprintf(stderr, "WARNING: Invalid value '%s' for environment variable '%s', falling back to default\n",
+                    env_value, ENV_AT_HEX);
+            from_env = false;
+            hex_case = AT_HEX_CASE_DEFAULT;
+        }
+    }
+    userdata->hex_case = hex_case;
+
+    if (getenv_or_default(ENV_AT_DEBUG, (bool)false)) {
+        char line[64];
+        snprintf(line, sizeof(line), "hex payload case: %s (%s)", at_hex_case_name(hex_case),
+                 from_env ? ENV_AT_HEX : "default");
+        AT_DEBUG("HEX", line);
+    }
+}
+
+void at_apply_hex_case(struct at_userdata *userdata, char *hex) {
+    if (userdata->hex_case != AT_HEX_CASE_UPPER)
+        return;
+
+    for (char *p = hex; *p != '\0'; p++)
+        *p = (char)toupper((unsigned char)*p);
 }
 
 char *at_channel_get(struct at_userdata *userdata, const int index) {

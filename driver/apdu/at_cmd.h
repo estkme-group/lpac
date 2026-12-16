@@ -11,6 +11,7 @@
 
 #define ENV_AT_DEBUG APDU_ENV_NAME(AT, DEBUG)
 #define ENV_AT_DEVICE APDU_ENV_NAME(AT, DEVICE)
+#define ENV_AT_HEX APDU_ENV_NAME(AT, HEX)
 
 struct at_userdata {
     char *default_device;
@@ -26,6 +27,9 @@ struct at_userdata {
     size_t at_read_buffer_len;
 
     char **channels;
+
+    // AT_HEX_CASE_*; resolved once per connection by at_hex_case_resolve()
+    int hex_case;
 
     struct timespec wall;
 };
