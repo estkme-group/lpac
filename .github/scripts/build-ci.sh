@@ -11,36 +11,28 @@ ARTIFACT="$WORKSPACE/build"
 
 mkdir -p "$ARTIFACT"
 
-case "${1:-}" in
+PRESET="${1:-}"
+TEST_DRIVER=0
+RUN_TESTS=1
+
+IFS='-' read -ra PRESET_PARTS <<< "$PRESET"
+
+case "$PRESET" in
 lpac)
-    PRESET=lpac
     BUNDLE="lpac-$KERNEL-$MACHINE.zip"
     TEST_DRIVER=1
-    RUN_TESTS=1
     ;;
-lpac-with-*)
-    PRESET="$1"
-    TARGET="${PRESET##*-}"
-    BUNDLE="lpac-$KERNEL-$MACHINE-with-$TARGET.zip"
-    RUN_TESTS=1
-    ;;
-lpac-without-*)
-    PRESET="$1"
-    TARGET="${PRESET##*-}"
-    BUNDLE="lpac-$KERNEL-$MACHINE-without-$TARGET.zip"
-    TEST_DRIVER=1
-    RUN_TESTS=1
+lpac-with-*|lpac-without-*)
+    BUNDLE="lpac-$KERNEL-$MACHINE-${PRESET_PARTS[-2]}-${PRESET_PARTS[-1]}.zip"
     ;;
 lpac-windows-*)
-    PRESET="$1"
     BUNDLE="$PRESET.zip"
     COPY_CURL=win
-    RUN_TESTS=1
-    if [[ "$PRESET" == *arm64* ]]; then
+    if [[ "${PRESET_PARTS[-2]}" == "arm64" ]]; then
         COPY_CURL=woa
     fi
-    if [[ "$PRESET" == *mingw* ]]; then
-      RUN_TESTS=0 # FIXME: no criterion package available for MinGW in Debian
+    if [[ "${PRESET_PARTS[-1]}" == "mingw" ]]; then
+        RUN_TESTS=0 # FIXME: no criterion package available for MinGW in Debian
     fi
     ;;
 *)
@@ -51,17 +43,17 @@ esac
 
 BUILD="$WORKSPACE/cmake-build-ci/$PRESET"
 
-cd "$WORKSPACE"
+cd "$WORKSPACE" || exit 1
 cmake --preset "$PRESET"
 cmake --build --preset "$PRESET" --parallel
 
-if [[ "${RUN_TESTS:-}" == 1 ]]; then
+if [[ "$RUN_TESTS" == 1 ]]; then
     ctest --preset "$PRESET" --parallel
 fi
 
 DESTDIR="$PKGDIR" cmake --install "$BUILD"
 
-if [[ "${TEST_DRIVER:-}" == 1 ]]; then
+if [[ "$TEST_DRIVER" == 1 ]]; then
     test-driver-available # test driver loader works
 fi
 
