@@ -5,14 +5,23 @@
       "name": "standalone",
       "hidden": true,
       "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/cmake-build-ci/${presetName}",
+      "installDir": "${sourceDir}/cmake-build-ci/${presetName}",
       "cacheVariables": {
         "STANDALONE_MODE": "ON"
       }
     },
     {
+      "name": "mingw",
+      "hidden": true,
+      "inherits": "standalone",
+      "cacheVariables": {
+        "BUILD_TESTING": "OFF"
+      }
+    },
+    {
       "name": "lpac",
       "inherits": "standalone",
-      "binaryDir": "${sourceDir}/cmake-build-ci/lpac",
       "cacheVariables": {
         "LPAC_WITH_APDU_AT": "ON"
       }
@@ -20,7 +29,6 @@
     {
       "name": "lpac-without-lto",
       "inherits": "standalone",
-      "binaryDir": "${sourceDir}/cmake-build-ci/lpac-without-lto",
       "cacheVariables": {
         "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "OFF"
       }
@@ -28,7 +36,6 @@
     {
       "name": "lpac-with-qmi",
       "inherits": "standalone",
-      "binaryDir": "${sourceDir}/cmake-build-ci/lpac-with-qmi",
       "cacheVariables": {
         "LPAC_WITH_APDU_QMI": "ON",
         "LPAC_WITH_APDU_QMI_QRTR": "ON",
@@ -39,110 +46,36 @@
     {
       "name": "lpac-with-gbinder",
       "inherits": "standalone",
-      "binaryDir": "${sourceDir}/cmake-build-ci/lpac-with-gbinder",
       "cacheVariables": {
         "LPAC_WITH_APDU_GBINDER": "ON"
       }
     },
     {
       "name": "lpac-windows-x86_64-mingw",
-      "inherits": "standalone",
-      "binaryDir": "${sourceDir}/cmake-build-ci/lpac-windows-x86_64-mingw",
-      "cacheVariables": {
-        "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/cmake/linux-mingw64.cmake",
-        "BUILD_TESTING": "OFF"
-      }
+      "inherits": "mingw",
+      "architecture": {
+        "value": "x64",
+        "strategy": "external"
+      },
+      "toolchainFile": "${sourceDir}/cmake/linux-mingw64.cmake"
     },
     {
       "name": "lpac-windows-arm64-mingw",
-      "inherits": "standalone",
-      "binaryDir": "${sourceDir}/cmake-build-ci/lpac-windows-arm64-mingw",
-      "cacheVariables": {
-        "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/cmake/linux-mingw64-woa.cmake",
-        "BUILD_TESTING": "OFF"
-      }
+      "inherits": "mingw",
+      "architecture": {
+        "value": "arm64",
+        "strategy": "external"
+      },
+      "toolchainFile": "${sourceDir}/cmake/linux-mingw64-woa.cmake"
     },
     {
       "name": "lpac-windows-arm64-zig",
       "inherits": "standalone",
-      "binaryDir": "${sourceDir}/cmake-build-ci/lpac-windows-arm64-zig",
-      "cacheVariables": {
-        "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/cmake/aarch64-windows-zig.cmake"
-      }
-    }
-  ],
-  "buildPresets": [
-    {
-      "name": "lpac",
-      "configurePreset": "lpac",
-      "verbose": true
-    },
-    {
-      "name": "lpac-without-lto",
-      "configurePreset": "lpac-without-lto",
-      "verbose": true
-    },
-    {
-      "name": "lpac-with-qmi",
-      "configurePreset": "lpac-with-qmi",
-      "verbose": true
-    },
-    {
-      "name": "lpac-with-gbinder",
-      "configurePreset": "lpac-with-gbinder",
-      "verbose": true
-    },
-    {
-      "name": "lpac-windows-x86_64-mingw",
-      "configurePreset": "lpac-windows-x86_64-mingw",
-      "verbose": true
-    },
-    {
-      "name": "lpac-windows-arm64-mingw",
-      "configurePreset": "lpac-windows-arm64-mingw",
-      "verbose": true
-    },
-    {
-      "name": "lpac-windows-arm64-zig",
-      "configurePreset": "lpac-windows-arm64-zig",
-      "verbose": true
-    }
-  ],
-  "testPresets": [
-    {
-      "name": "lpac",
-      "configurePreset": "lpac",
-      "output": {
-        "outputOnFailure": true
-      }
-    },
-    {
-      "name": "lpac-without-lto",
-      "configurePreset": "lpac-without-lto",
-      "output": {
-        "outputOnFailure": true
-      }
-    },
-    {
-      "name": "lpac-with-qmi",
-      "configurePreset": "lpac-with-qmi",
-      "output": {
-        "outputOnFailure": true
-      }
-    },
-    {
-      "name": "lpac-with-gbinder",
-      "configurePreset": "lpac-with-gbinder",
-      "output": {
-        "outputOnFailure": true
-      }
-    },
-    {
-      "name": "lpac-windows-arm64-zig",
-      "configurePreset": "lpac-windows-arm64-zig",
-      "output": {
-        "outputOnFailure": true
-      }
+      "architecture": {
+        "value": "arm64",
+        "strategy": "external"
+      },
+      "toolchainFile": "${sourceDir}/cmake/aarch64-windows-zig.cmake"
     }
   ]
 }

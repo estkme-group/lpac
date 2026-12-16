@@ -23,7 +23,7 @@ function setup-mingw-woarm64() {
     wget -nv "$BASE_URL/releases/download/$VERSION/$FILENAME" -O "$SAVED_PATH"
     tar -C "$SAVED_DIR" -xaf "$SAVED_PATH"
 
-    echo "$SAVED_DIR/bin" >> "$GITHUB_PATH"
+    echo "$SAVED_DIR/bin" >>"$GITHUB_PATH"
 }
 
 case "${1:-}" in
