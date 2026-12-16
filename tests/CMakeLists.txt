@@ -10,6 +10,11 @@ if (NOT LPAC_BUILD_LIBEUICC_ONLY)
     target_link_libraries(lpac-tests PRIVATE lpac-lib lpac-internal Criterion::Criterion)
 
     add_test(NAME lpac-utils-tests COMMAND lpac-utils-tests)
+    add_executable(lpac-mss-tests euicc_mss_test.c)
+    target_compile_options(lpac-mss-tests PRIVATE -Wall -Wextra -Wconversion)
+    target_link_libraries(lpac-mss-tests PRIVATE euicc Criterion::Criterion)
+    target_include_directories(lpac-mss-tests PRIVATE ${CMAKE_SOURCE_DIR})
+    add_test(NAME lpac-mss-tests COMMAND lpac-mss-tests)
     add_test(NAME lpac-tests COMMAND lpac-tests)
 endif ()
 
