@@ -27,13 +27,13 @@ function setup-mingw-woarm64() {
 }
 
 case "${1:-}" in
-woa-mingw)
+lpac-windows-arm64-mingw)
     setup-mingw-woarm64
     ;;
-make-qmi)
+lpac-with-qmi)
     exec "$SCRIPT_DIR/setup-qmi.sh"
     ;;
-mingw)
+lpac-windows-x86_64-mingw)
     apt install -y gcc-mingw-w64 g++-mingw-w64
     ;;
 esac

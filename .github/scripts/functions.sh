@@ -43,7 +43,7 @@ function download {
 function copy-license {
     local OUTPUT="$1"
 
-    cp -v -r "$WORKSPACE/LICENSES" "$OUTPUT"
+    cp -v -R "$WORKSPACE/LICENSES" "$OUTPUT"
     cp -v "$WORKSPACE/REUSE.toml" "$OUTPUT"
 }
 

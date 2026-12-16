@@ -22,6 +22,7 @@ path = [
     # Build system files
     "cmake/**",
     "CMakeLists.txt",
+    "CMakePresets.json",
     # Documents
     "docs/**",
     "README.md",
