@@ -3,11 +3,11 @@ name: Build
 on:
   workflow_dispatch:
   push:
-    branches: [ * ]
+    branches: [ '**' ]
     tags: [v*]
     paths-ignore: [ docs ]
   pull_request:
-    branches: [ * ]
+    branches: [ '**' ]
     paths-ignore: [ docs ]
 
 concurrency:
