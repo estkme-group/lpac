@@ -57,7 +57,7 @@ static int apdu_interface_transmit(struct euicc_ctx *ctx, uint8_t **rx, uint32_t
     euicc_hexutil_bin2hex(encoded, tx_len * 2 + 1, tx, tx_len);
 
     at_emit_command(userdata, "AT+CSIM=%u,\"%s\"", tx_len * 2, encoded);
-    if (at_expect(userdata, &response, "+CSIM: ") != 0 || response == NULL)
+    if (at_expect(userdata, &response, "+CSIM:") != 0 || response == NULL)
         goto err;
 
     // Parse the response
@@ -134,6 +134,9 @@ static int apdu_interface_logic_channel_open(struct euicc_ctx *ctx, const uint8_
 }
 
 static void apdu_interface_logic_channel_close(struct euicc_ctx *ctx, const uint8_t channel) {
+    if (channel == 0) {
+        return; // basic channel cannot be closed
+    }
     const uint8_t manage_close[] = {0x00, 0x70, 0x80, channel, 0x00};
     _cleanup_free_ uint8_t *resp = NULL;
     uint32_t resp_len = 0;
