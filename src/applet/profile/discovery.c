@@ -53,6 +53,9 @@ static int applet_main(int argc, char **argv) {
     euicc_ctx.http.server_address = smds;
 
     jprint_progress("es10b_get_euicc_challenge_and_info", smds);
+    const int ret_init = main_init_euicc();
+    if (ret_init != 0)
+        return ret_init;
     if (es10b_get_euicc_challenge_and_info(&euicc_ctx)) {
         jprint_error("es10b_get_euicc_challenge_and_info", NULL);
         goto err;

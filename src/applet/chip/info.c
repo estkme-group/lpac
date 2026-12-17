@@ -7,18 +7,34 @@
 #include <euicc/es10c_ex.h>
 #include <lpac/utils.h>
 
+#include <getopt.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
-static int applet_main(__attribute__((unused)) int argc, __attribute__((unused)) char **argv) {
+static int applet_main(int argc, char **argv) {
     _cleanup_free_ char *eid = NULL;
     _cleanup_(es10a_euicc_configured_addresses_free) struct es10a_euicc_configured_addresses addresses = {0};
     _cleanup_es10b_rat_list_ struct es10b_rat *ratList = NULL;
     _cleanup_(es10c_ex_euiccinfo2_free) struct es10c_ex_euiccinfo2 euiccinfo2 = {0};
     cJSON *jaddresses = NULL, *jratList = NULL, *jeuiccinfo2 = NULL, *jdata = NULL;
 
+    static const char *opt_string = "h";
+    int opt;
+    while ((opt = getopt(argc, argv, opt_string)) != -1) {
+        switch (opt) {
+        case 'h':
+            printf("Usage: %s\n", argv[0]);
+            return 0;
+        default:
+            return -1;
+        }
+    }
+
+    const int ret_init = main_init_euicc();
+    if (ret_init != 0)
+        return ret_init;
     if (es10c_get_eid(&euicc_ctx, &eid)) {
         jprint_error("es10c_get_eid", NULL);
         return -1;

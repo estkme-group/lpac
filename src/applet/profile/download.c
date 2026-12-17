@@ -196,6 +196,9 @@ static int applet_main(int argc, char **argv) {
 
     if (smdp == NULL) {
         jprint_progress("es10a_get_euicc_configured_addresses", NULL);
+        const int ret_init = main_init_euicc();
+        if (ret_init != 0)
+            return ret_init;
         if (es10a_get_euicc_configured_addresses(&euicc_ctx, &configured_addresses)) {
             error_function_name = "es10a_get_euicc_configured_addresses";
             error_detail = NULL;
