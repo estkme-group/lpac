@@ -1,4 +1,4 @@
-cmake_minimum_required (VERSION 3.23)
+cmake_minimum_required (VERSION 3.28)
 
 project (lpac
     VERSION 2.3.0
@@ -102,10 +102,11 @@ elseif (NOT NO_NETWORK)
             GIT_TAG 4818f043bda624b5738384eae3a0189b2bd1f5e1
             GIT_PROGRESS ON
             SOURCE_DIR cjson
+            EXCLUDE_FROM_ALL
     )
     FetchContent_MakeAvailable(cjson)
     set(CJSON_LIBRARY cjson)
-    # Force cJSON dynamically link CRT although it's statuc librgary.
+    # Force cJSON dynamically link CRT although it's static library.
     set_property(TARGET cjson PROPERTY
             MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
 else ()

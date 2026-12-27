@@ -1,81 +1,75 @@
 {
   "version": 4,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 28,
+    "patch": 0
+  },
   "configurePresets": [
     {
-      "name": "standalone",
+      "name": "default",
       "hidden": true,
-      "generator": "Unix Makefiles",
-      "binaryDir": "${sourceDir}/cmake-build-ci/${presetName}",
-      "installDir": "${sourceDir}/cmake-build-ci/${presetName}",
+      "binaryDir": "${sourceDir}/cmake-build-${presetName}",
+      "installDir": "${sourceDir}/cmake-build-${presetName}",
       "cacheVariables": {
-        "STANDALONE_MODE": "ON"
+        "STANDALONE_MODE": "OFF",
+        "BUILD_TESTING": "ON"
       }
     },
     {
-      "name": "mingw",
+      "name": "debug",
+      "inherits": "default",
+      "displayName": "Debug",
+      "description": "Debug build",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "release",
+      "inherits": "default",
+      "displayName": "Release",
+      "description": "Release build",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "Debug",
+      "displayName": "Build Debug",
+      "configurePreset": "debug",
+      "configuration": "Debug"
+    },
+    {
+      "name": "Release",
+      "displayName": "Build Release",
+      "configurePreset": "release",
+      "configuration": "Release"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "default",
       "hidden": true,
-      "inherits": "standalone",
-      "cacheVariables": {
-        "BUILD_TESTING": "OFF"
+      "output": {
+        "outputOnFailure": true
       }
     },
     {
-      "name": "lpac",
-      "inherits": "standalone",
-      "cacheVariables": {
-        "LPAC_WITH_APDU_AT": "ON"
-      }
+      "name": "Debug",
+      "displayName": "Test Debug",
+      "inherits": "default",
+      "configurePreset": "debug",
+      "configuration": "Debug"
     },
     {
-      "name": "lpac-without-lto",
-      "inherits": "standalone",
-      "cacheVariables": {
-        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "OFF"
-      }
-    },
-    {
-      "name": "lpac-with-qmi",
-      "inherits": "standalone",
-      "cacheVariables": {
-        "LPAC_WITH_APDU_QMI": "ON",
-        "LPAC_WITH_APDU_QMI_QRTR": "ON",
-        "LPAC_WITH_APDU_UQMI": "ON",
-        "LPAC_WITH_APDU_MBIM": "ON"
-      }
-    },
-    {
-      "name": "lpac-with-gbinder",
-      "inherits": "standalone",
-      "cacheVariables": {
-        "LPAC_WITH_APDU_GBINDER": "ON"
-      }
-    },
-    {
-      "name": "lpac-windows-x86_64-mingw",
-      "inherits": "mingw",
-      "architecture": {
-        "value": "x64",
-        "strategy": "external"
-      },
-      "toolchainFile": "${sourceDir}/cmake/linux-mingw64.cmake"
-    },
-    {
-      "name": "lpac-windows-arm64-mingw",
-      "inherits": "mingw",
-      "architecture": {
-        "value": "arm64",
-        "strategy": "external"
-      },
-      "toolchainFile": "${sourceDir}/cmake/linux-mingw64-woa.cmake"
-    },
-    {
-      "name": "lpac-windows-arm64-zig",
-      "inherits": "standalone",
-      "architecture": {
-        "value": "arm64",
-        "strategy": "external"
-      },
-      "toolchainFile": "${sourceDir}/cmake/aarch64-windows-zig.cmake"
+      "name": "Release",
+      "displayName": "Test Release",
+      "inherits": "default",
+      "configurePreset": "release",
+      "configuration": "Release"
     }
   ]
 }

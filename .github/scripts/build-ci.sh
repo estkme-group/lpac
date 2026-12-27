@@ -8,6 +8,7 @@ source "$SCRIPT_DIR/functions.sh"
 
 export PRESET DESTDIR TEST_DRIVER RUN_TESTS
 PRESET="${1:-}"
+PRESET_FILE="$WORKSPACE/.github/CMakePresets.json"
 DESTDIR="$(mktemp -d)"
 TEST_DRIVER=0
 RUN_TESTS=1
@@ -33,8 +34,8 @@ lpac-windows-*)
     fi
     ;;
 *)
-    printf 'Usage: %s [preset]\n' "$0"
-    jq -r '.configurePresets[] | select(.hidden != true) | "- \(.name)"' "$WORKSPACE/CMakePresets.json"
+    printf 'Usage: %s [configure preset]\n' "$0"
+    cmake --presets-file "$PRESET_FILE" --list-presets=configure
     exit 1
     ;;
 esac
@@ -43,7 +44,7 @@ BUILD="$WORKSPACE/cmake-build-ci/$PRESET"
 mkdir -p "$ARTIFACT" "$BUILD"
 
 cd "$WORKSPACE" || exit 1
-cmake --preset "$PRESET"
+cmake --presets-file "$PRESET_FILE" --preset "$PRESET"
 cmake --build "$BUILD" --clean-first --target install --parallel
 
 if [[ "$RUN_TESTS" == 1 ]]; then

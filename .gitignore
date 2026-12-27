@@ -13,6 +13,9 @@ _deps
 .vscode*
 .DS_Store
 
+# CI/CD files
+/build
+
 # clangd per-project index
 .cache/clangd
 
