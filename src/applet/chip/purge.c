@@ -9,6 +9,10 @@
 #include <unistd.h>
 
 static int applet_main(int argc, char **argv) {
+    const int ret_init = main_init_euicc();
+    if (ret_init != 0)
+        return ret_init;
+
     int ret;
 
     if (argc < 2) {

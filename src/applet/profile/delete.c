@@ -1,6 +1,8 @@
 #include "delete.h"
 #include "main.h"
 
+#include <getopt.h>
+
 #include <euicc/es10c.h>
 
 #include <stdio.h>
@@ -12,12 +14,26 @@ static int applet_main(int argc, char **argv) {
     int ret;
     const char *param;
 
-    if (argc < 2) {
+    static const char *opt_string = "h";
+    int opt;
+    while ((opt = getopt(argc, argv, opt_string)) != -1) {
+        switch (opt) {
+        case 'h':
+            printf("Usage: %s [iccid/aid]\n", argv[0]);
+            return 0;
+        default:
+            return -1;
+        }
+    }
+    if (optind >= argc) {
         printf("Usage: %s [iccid/aid]\n", argv[0]);
         return -1;
     }
+    param = argv[optind];
 
-    param = argv[1];
+    const int ret_init = main_init_euicc();
+    if (ret_init != 0)
+        return ret_init;
 
     ret = es10c_delete_profile(&euicc_ctx, param);
 

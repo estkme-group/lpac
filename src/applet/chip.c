@@ -18,9 +18,9 @@ static const struct applet_entry *applets[] = {
 };
 
 static int applet_main(const int argc, char **argv) {
-    const int ret = main_init_euicc();
-    if (ret != 0)
-        return ret;
+    /* No euicc_init here: the leaf subcommand owns initialization, AFTER
+     * its argument parsing — so `--help`, usage errors, and unknown
+     * subcommands never touch the card (the #478 design). */
     return applet_entry(argc, argv, applets);
 }
 
