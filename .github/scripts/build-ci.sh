@@ -6,63 +6,63 @@ SCRIPT_DIR="$(dirname -- "${BASH_SOURCE[0]}")"
 
 source "$SCRIPT_DIR/functions.sh"
 
-export PRESET DESTDIR TEST_DRIVER RUN_TESTS
+PKGDIR="$(mktemp -d)"
+ARTIFACT="$WORKSPACE/build"
+
+mkdir -p "$ARTIFACT"
+
 PRESET="${1:-}"
-DESTDIR="$(mktemp -d)"
 TEST_DRIVER=0
 RUN_TESTS=1
-ARTIFACT="$WORKSPACE/build"
+
+IFS='-' read -ra PRESET_PARTS <<< "$PRESET"
 
 case "$PRESET" in
 lpac)
     BUNDLE="lpac-$KERNEL-$MACHINE.zip"
     TEST_DRIVER=1
     ;;
-lpac-with-*)
-    TARGET="${PRESET##*-}"
-    BUNDLE="lpac-$KERNEL-$MACHINE-with-$TARGET.zip"
-    ;;
-lpac-without-*)
-    TARGET="${PRESET##*-}"
-    BUNDLE="lpac-$KERNEL-$MACHINE-without-$TARGET.zip"
+lpac-with-*|lpac-without-*)
+    BUNDLE="lpac-$KERNEL-$MACHINE-${PRESET_PARTS[-2]}-${PRESET_PARTS[-1]}.zip"
     ;;
 lpac-windows-*)
     BUNDLE="$PRESET.zip"
-    if [[ "$PRESET" == *mingw* ]]; then
+    COPY_CURL=win
+    if [[ "${PRESET_PARTS[-2]}" == "arm64" ]]; then
+        COPY_CURL=woa
+    fi
+    if [[ "${PRESET_PARTS[-1]}" == "mingw" ]]; then
         RUN_TESTS=0 # FIXME: no criterion package available for MinGW in Debian
     fi
     ;;
 *)
-    printf 'Usage: %s [preset]\n' "$0"
-    jq -r '.configurePresets[] | select(.hidden != true) | "- \(.name)"' "$WORKSPACE/CMakePresets.json"
+    echo "Usage: $0 {lpac,lpac-without-lto,lpac-with-qmi,lpac-with-gbinder,lpac-windows-x86_64-mingw,lpac-windows-arm64-mingw,lpac-windows-arm64-zig}"
     exit 1
     ;;
 esac
 
 BUILD="$WORKSPACE/cmake-build-ci/$PRESET"
-mkdir -p "$ARTIFACT" "$BUILD"
 
 cd "$WORKSPACE" || exit 1
 cmake --preset "$PRESET"
-cmake --build "$BUILD" --clean-first --target install --parallel
+cmake --build --preset "$PRESET" --parallel
 
 if [[ "$RUN_TESTS" == 1 ]]; then
-    ctest --test-dir "$BUILD" --output-on-failure --parallel
+    ctest --preset "$PRESET" --parallel
 fi
+
+DESTDIR="$PKGDIR" cmake --install "$BUILD"
 
 if [[ "$TEST_DRIVER" == 1 ]]; then
     test-driver-available # test driver loader works
 fi
 
-case "$PRESET" in
-lpac-windows-x86_64*)
-    copy-curl-win "$DESTDIR/executables/lib"
-    ;;
-lpac-windows-arm64*)
-    copy-curl-woa "$DESTDIR/executables/lib"
-    ;;
-esac
+if [[ "${COPY_CURL:-}" == win ]]; then
+    copy-curl-win "$PKGDIR/executables/lib"
+elif [[ "${COPY_CURL:-}" == woa ]]; then
+    copy-curl-woa "$PKGDIR/executables/lib"
+fi
 
-copy-license "$DESTDIR/executables"
-copy-usage "$DESTDIR/executables"
-create-bundle "$ARTIFACT/$BUNDLE" "$DESTDIR/executables"
+copy-license "$PKGDIR/executables"
+copy-usage "$PKGDIR/executables"
+create-bundle "$ARTIFACT/$BUNDLE" "$PKGDIR/executables"
