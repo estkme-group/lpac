@@ -7,22 +7,33 @@
 
 #include <cjson-ext/cJSON_ex.h>
 
+// clang-format off
 static const char *lpa_header[] = {
     "User-Agent: gsma-rsp-lpad",
     "X-Admin-Protocol: gsma/rsp/v2.2.2",
     "Content-Type: application/json",
     NULL,
 };
+// clang-format on
 
-static void es9p_base64_trim(char *str) {
-    char *p = str;
+static void es9p_base64_trim(char *input) {
+    const char *p = input;
+    char *trimmed = input;
+    if (input == NULL)
+        return;
+    while (*p != '\0') {
+        if (*p != '\n' && *p != '\r' && *p != ' ' && *p != '\t')
+            *trimmed++ = *p;
+        p++;
+    }
+    *trimmed = '\0';
+}
 
-    while (*p) {
-        if (*p == '\n' || *p == '\r' || *p == ' ' || *p == '\t') {
-            memmove(p, p + 1, strlen(p));
-        } else {
-            p++;
-        }
+static void normalize_es9p_response(cJSON *root) {
+    cJSON *item;
+    cJSON_ArrayForEach(item, root) {
+        if (cJSON_IsString(item))
+            es9p_base64_trim(item->valuestring);
     }
 }
 
@@ -125,7 +136,7 @@ static int es9p_trans_json(struct euicc_ctx *ctx, const char *smdp, const char *
     cJSON_free(sbuf);
     sbuf = NULL;
 
-    if (rcode / 100 != 2) {
+    if (rcode < 200 || rcode >= 300) {
         strncpy(ctx->http.status.reasonCode, "0.0.0", sizeof(ctx->http.status.reasonCode));
         strncpy(ctx->http.status.subjectCode, "0.0.0", sizeof(ctx->http.status.subjectCode));
         snprintf(ctx->http.status.subjectIdentifier, sizeof(ctx->http.status.subjectIdentifier), "%d", rcode);
@@ -155,6 +166,8 @@ static int es9p_trans_json(struct euicc_ctx *ctx, const char *smdp, const char *
         strncpy(ctx->http.status.message, "Not Object", sizeof(ctx->http.status.message));
         goto err;
     }
+
+    normalize_es9p_response(rjroot);
 
     if (!cJSON_HasObjectItem(rjroot, "header")) {
         strncpy(ctx->http.status.reasonCode, "0.0.0", sizeof(ctx->http.status.reasonCode));
@@ -269,11 +282,6 @@ int es9p_initiate_authentication_r(struct euicc_ctx *ctx, char **transaction_id,
         return -1;
     }
 
-    es9p_base64_trim(resp->b64_serverSigned1);
-    es9p_base64_trim(resp->b64_serverSignature1);
-    es9p_base64_trim(resp->b64_euiccCiPKIdToBeUsed);
-    es9p_base64_trim(resp->b64_serverCertificate);
-
     return 0;
 }
 
@@ -291,8 +299,6 @@ int es9p_get_bound_profile_package_r(struct euicc_ctx *ctx, char **b64_bound_pro
         return -1;
     }
 
-    es9p_base64_trim(*b64_bound_profile_package);
-
     return 0;
 }
 
@@ -309,11 +315,6 @@ int es9p_authenticate_client_r(struct euicc_ctx *ctx, struct es10b_prepare_downl
     if (es9p_trans_json(ctx, server_address, "/gsma/rsp2/es9plus/authenticateClient", ikey, idata, okey, oobj, optr)) {
         return -1;
     }
-
-    es9p_base64_trim(resp->b64_profileMetadata);
-    es9p_base64_trim(resp->b64_smdpSigned2);
-    es9p_base64_trim(resp->b64_smdpSignature2);
-    es9p_base64_trim(resp->b64_smdpCertificate);
 
     return 0;
 }
