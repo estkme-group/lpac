@@ -12,6 +12,21 @@
 #include "at_helpers.h"
 #include "driver.h"
 
+#define T_CAPS_HEADER_CLA 0x80
+#define T_CAPS_HEADER_INS 0xAA
+#define T_CAPS_HEADER_P1 0x0
+#define T_CAPS_HEADER_P2 0x0
+#define T_CAPS_HEADER_CAPS_LEN 0x05
+
+#define T_CAPS_BODY_TAG 0xA9
+#define T_CAPS_BODY_LEN 0x03
+#define T_CAPS_BODY_CAPS_TAG 0x83
+#define T_CAPS_BODY_CAPS_LEN 0x01
+#define T_CAPS_BODY_LUID_SUPPORTED 0x01
+#define T_CAPS_BODY_LPDP_SUPPORTED (1 << 1)
+#define T_CAPS_BODY_LDSD_SUPPORTED (1 << 2)
+#define T_CAPS_BODY_CAPS (T_CAPS_BODY_LUID_SUPPORTED | T_CAPS_BODY_LPDP_SUPPORTED | T_CAPS_BODY_LDSD_SUPPORTED)
+
 static int apdu_interface_connect(struct euicc_ctx *ctx) {
     struct at_userdata *userdata = ctx->apdu.interface->userdata;
 
@@ -101,13 +116,59 @@ static int apdu_interface_logic_channel_open(struct euicc_ctx *ctx, const uint8_
     const uint8_t manage_open[] = {0x00, 0x70, 0x00, 0x00, 0x01};
     _cleanup_free_ uint8_t *resp = NULL;
     uint32_t resp_len = 0;
-    if (apdu_interface_transmit(ctx, &resp, &resp_len, manage_open, sizeof(manage_open)) != 0) {
+    uint8_t channel_byte = 0;
+    if (apdu_interface_transmit(ctx, &resp, &resp_len, manage_open, sizeof(manage_open)) == 0 && resp_len == 3
+        && resp[1] == 0x90 && resp[2] == 0x00) {
+        channel_byte = resp[0];
+    } else {
+        // Some modems reject MANAGE CHANNEL over AT+CSIM. Fall back to the basic channel (0),
+        // which may disturb the modem's own USIM session until it re-selects it.
+        fprintf(stderr, "WARNING: MANAGE CHANNEL open rejected by modem, falling back to basic channel 0\n");
+    }
+
+    /*
+
+        per SGP.22 - RSP Technical Specification v2.6.1; Section 3.4.2 RSP Device Capabilities
+            The Device SHALL report its support of LPA functions using the Terminal Capability
+            command data defined in ETSI TS 102 221 [6]. This command SHALL be sent before the
+            SELECT ISD-R command defined in section 5.7.1.
+
+        per ETSI TS 102 221 V17.1.0 (2022-02); Section 11.1.19 TERMINAL CAPABILITY:
+        header:
+            CLA: 0x8x (standard logical channels 0-3, Section 10.1.1, table 10.3)
+            INS: 0xAA (section 10.1.2 Coding of Instruction Byte)
+            P1: 0x00
+            P2: 0x00;
+            Len: x
+        body:
+            tag: 0xA9
+            len: x
+        per ETSI TS 102 221 V17.1.0 (2022-02); Section 11.1.19.2.4 Additional Terminal capability indications related to
+       eUICC: Tag: 0x83 Len: 1 caps: per t SGP.22 - RSP Technical Specification v2.6.1; Section 3.4.2 RSP Device
+       Capabilities: b1 LPA has LUId support b2 LPA has LPDd support b3 LPA has LDSd support
+
+                For LPAd implementations according to this version of the specification, b1, b2 and b3
+                SHALL either all be set to 1 or all be set to 0.
+
+    */
+
+    const uint8_t tcaps[] = {(T_CAPS_HEADER_CLA | channel_byte),
+                             T_CAPS_HEADER_INS,
+                             T_CAPS_HEADER_P1,
+                             T_CAPS_HEADER_P2,
+                             T_CAPS_HEADER_CAPS_LEN,
+                             T_CAPS_BODY_TAG,
+                             T_CAPS_BODY_LEN,
+                             T_CAPS_BODY_CAPS_TAG,
+                             T_CAPS_BODY_CAPS_LEN,
+                             T_CAPS_BODY_CAPS};
+    resp = NULL;
+    resp_len = 0;
+    apdu_interface_transmit(ctx, &resp, &resp_len, tcaps, sizeof(tcaps));
+
+    if (resp_len < 2 || (resp[resp_len - 2] != 0x90)) {
         return -1;
     }
-    if (resp_len != 3 || resp[1] != 0x90 || resp[2] != 0x00) {
-        return -1;
-    }
-    uint8_t channel_byte = resp[0];
 
     // Select AID
     _cleanup_free_ uint8_t *select_cmd = malloc(5 + aid_len);
