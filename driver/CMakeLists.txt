@@ -75,6 +75,7 @@ if (LPAC_WITH_APDU_AT)
     function(add_at_driver target_name extra_sources)
         add_library(${target_name} SHARED
             ${CMAKE_CURRENT_SOURCE_DIR}/apdu/at_helpers.c
+            ${CMAKE_CURRENT_SOURCE_DIR}/apdu/at_hex_case.c
             ${extra_sources}
         )
 
