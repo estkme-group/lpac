@@ -8,8 +8,9 @@ MACHINE="$(uname -m)"
 export KERNEL MACHINE
 
 export WORKSPACE="${GITHUB_WORKSPACE:-$(pwd)}"
-export MINGW_CURL_WIN64_BLOB="https://curl.se/windows/latest.cgi?p=win64-mingw.zip"
-export MINGW_CURL_WIN64A_BLOB="https://curl.se/windows/latest.cgi?p=win64a-mingw.zip"
+export CURL_VERSION="8.20.0_5"
+export MINGW_CURL_WIN64_BLOB="https://curl.se/windows/dl-$CURL_VERSION/curl-$CURL_VERSION-win64-mingw.zip"
+export MINGW_CURL_WIN64A_BLOB="https://curl.se/windows/dl-$CURL_VERSION/curl-$CURL_VERSION-win64a-mingw.zip"
 
 case "$KERNEL" in
 Linux)
@@ -75,7 +76,6 @@ function create-bundle {
     local INPUT_DIR="$2"
 
     pushd "$INPUT_DIR"
-    find . -type f -print0 | sort -z | xargs -0 sha256sum | tee SHA256SUMS.txt
     zip -v -r "$BUNDLE_FILE" ./*
     popd
 }
