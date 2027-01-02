@@ -35,6 +35,7 @@ lpac-windows-*)
 esac
 
 BUILD="$WORKSPACE/cmake-build-ci/$PRESET"
+rm -rf "${ARTIFACT:?}/$BUNDLE" "$BUILD"
 mkdir -p "$ARTIFACT" "$BUILD"
 
 cd "$WORKSPACE" || exit 1
@@ -51,4 +52,4 @@ fi
 
 trap 'rm -rf '"$DESTDIR" EXIT
 prepare-bundle "$PRESET" "$DESTDIR"
-create-bundle "$ARTIFACT/$BUNDLE" "$DESTDIR"
+create-bundle "${ARTIFACT:?}/$BUNDLE" "$DESTDIR"
