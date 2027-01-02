@@ -1,95 +1,41 @@
-# Developer Manual
+# Developer Guide
 
-## Coding Standard
+## Build and test
 
-lpac is written with C99 and compatible with [SGP.22 version 2.2.2](https://www.gsma.com/solutions-and-impact/technologies/esim/wp-content/uploads/2020/06/SGP.22-v2.2.2.pdf).
-
-## How to Compile
-
-### CMake
-
-lpac uses CMake as its build system. Common build steps for all OSs look as follows:
-
-``` bash
-# clone this repo in the top-level folder
-git clone https://github.com/estkme-group/lpac.git
-cd lpac
-
-# configuration (this step can also include options -DOPTION=VALUE)
-cmake -B build
-
-# compilation
-cmake --build build
-```
-
-To run unit tests, run `test` target.
-
-If you want to package lpac in a relocatable directory, please build with `-DSTANDALONE_MODE=ON`,
-and then run command below to install files in directory.
+lpac is written in C99 and uses CMake 3.28 or newer. A C compiler and Git are required. By default, CMake fetches cJSON; to use an installed copy, configure with `-DUSE_SYSTEM_DEPS=ON`.
 
 ```bash
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+Tests are enabled by default and require the Criterion test framework. To build without tests, configure with `-DBUILD_TESTING=OFF`.
+
+## Windows cross-compilation
+
+To cross-compile for Windows from Linux, install a MinGW-w64 toolchain and use `cmake/linux-mingw.cmake`. For ARM64:
+
+```bash
+cmake -S . -B cmake-build-mingw -DCMAKE_TOOLCHAIN_FILE=cmake/linux-mingw.cmake -DBUILD_TESTING=OFF
+cmake --build cmake-build-mingw
+```
+
+For other processor, set `CMAKE_SYSTEM_PROCESSOR` to the appropriate value, such as `x86_64` for 64-bit Intel/AMD or `aarch64` for 64-bit ARM.
+On Windows, the cURL backend requires `libcurl.dll` at runtime.
+
+## Install
+
+To create a relocatable standalone layout, configure with `-DSTANDALONE_MODE=ON`, then build and install:
+
+```bash
+cmake -S . -B build -DSTANDALONE_MODE=ON
+cmake --build build
 DESTDIR=output cmake --install build
 ```
 
-The resulting binary can then be found under `build/output/executables` folder.
+The standalone payload is installed directly below `output`, with drivers in `driver/` and Unix shared libraries in `lib/`.
 
-### Linux
+## Code and debugging
 
-#### Droidian
-
-Same as normal Debian/Ubuntu, however, in order to build the GBinder backends, you will need `libgbinder-dev`, `glib2.0-dev`, and you will have to pass `-DLPAC_WITH_APDU_GBINDER=ON` when invoking `cmake`.
-
----
-
-### macOS
-
-Install [Homebrew](https://brew.sh/).  
-Execute the same commands as you would do in Debian.  
-
----
-
-### Windows(x86_64)
-
-Windows needs libcurl.dll to run.  
-Download libcurl from <https://curl.se/download.html> and place it as `libcurl.dll` aside `lpac.exe`.  
-
-Install prerequisites and run CMake commands.  
-
-#### Build on Linux(MINGW)
-
-Require `build-essential` `cmake` `git` `g++` `libpcsclite-dev` `libcurl4-openssl-dev` `gcc-mingw-w64` `g++-mingw-w64` installed.  
-
-#### Build on Windows(MSYS2)
-
-Require `mingw-w64-x86_64-cmake` `mingw-w64-x86_64-gcc` installed.  
-
-#### Build on Windows(Cygwin)
-
-Require `gcc-core` `gcc-g++` `make` `cmake` `unzip` `wget` installed.  
-
-To run it outside Cygwin shell, you need copy `cygwin1.dll` to the program folder to distribute.  
-`cygwin1.dll` is located in `C:\cygwin64\bin\cygwin1.dll` (Default Cygwin installation location)
-
----
-
-### Windows on ARM
-
-#### Cross compile on Windows/Linux host (arm64, x86_64 and more architecture) with zig
-
-See [aarch64-windows-zig.cmake](../cmake/aarch64-windows-zig.cmake)
-
-#### Cross compile on Linux x86_64 host (GNU toolchain)
-
-See [linux-mingw64-woa.cmake](../cmake/linux-mingw64-woa.cmake)
-
-#### Build on Native Windows on ARM (MSYS2)
-
-It is possible to build on **WoA devices** with [MSYS2 ARM64 Support](https://www.msys2.org/wiki/arm64/)
-
-You may need to install `mingw-w64-clang-aarch64-cmake`, `mingw-w64-clang-aarch64-clang` and modify `cmake/linux-mingw64.cmake`(replace toolchain).
-
-Download prebuilt curl dll is also needed. Refer to the previous compilation steps.
-
-## Debug
-
-Please see [debug environment variables](ENVVARS.md)
+Keep changes compatible with C99. See [debug environment variables](ENVVARS.md) for runtime diagnostics.

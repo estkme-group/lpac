@@ -1,5 +1,5 @@
 #!/bin/bash
-# This script is only for GitHub Actions use
+# This script sets up the necessary dependencies for building on GitHub Runner (Ubuntu 26.04)
 set -euo pipefail
 
 SCRIPT_DIR="$(dirname "${BASH_SOURCE[0]}")"
@@ -12,28 +12,20 @@ function apt() {
 apt update
 apt install -y build-essential libpcsclite-dev libcurl4-openssl-dev zip libcriterion-dev
 
-function setup-mingw-woarm64() {
-    BASE_URL="https://github.com/Windows-on-ARM-Experiments/mingw-woarm64-build"
-    FILENAME="aarch64-w64-mingw32-msvcrt-toolchain.tar.gz"
-    VERSION="2024-02-08"
-
-    SAVED_PATH="$(mktemp --suffix .tar.gz)"
-    SAVED_DIR="$(mktemp -d)"
-
-    wget -nv "$BASE_URL/releases/download/$VERSION/$FILENAME" -O "$SAVED_PATH"
-    tar -C "$SAVED_DIR" -xaf "$SAVED_PATH"
-
-    echo "$SAVED_DIR/bin" >> "$GITHUB_PATH"
-}
-
 case "${1:-}" in
-woa-mingw)
-    setup-mingw-woarm64
+lpac-with-qmi)
+    # Requires Ubuntu 26.04 or newer
+    apt install -y libqmi-glib-dev
     ;;
-make-qmi)
-    exec "$SCRIPT_DIR/setup-qmi.sh"
+lpac-with-gbinder)
+    # Requires Ubuntu 26.04 or newer
+    curl -s https://repo.waydro.id | sudo bash -s resolute
+    apt install -y libgbinder-dev libglib2.0-dev
     ;;
-mingw)
+lpac-windows-x86_64-mingw)
     apt install -y gcc-mingw-w64 g++-mingw-w64
+    ;;
+lpac-windows-arm64-mingw)
+    exec "$SCRIPT_DIR/setup-mingw-woarm64.sh"
     ;;
 esac
