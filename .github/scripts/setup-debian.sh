@@ -1,5 +1,5 @@
 #!/bin/bash
-# This script is only for GitHub Actions use
+# This script sets up the necessary dependencies for building on GitHub Runner (Ubuntu 26.04)
 set -euo pipefail
 
 SCRIPT_DIR="$(dirname "${BASH_SOURCE[0]}")"

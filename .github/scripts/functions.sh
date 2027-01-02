@@ -1,5 +1,5 @@
 #!/bin/bash
-# This script is only for GitHub Actions use
+# This script contains utility functions for building and bundling LPAC on GitHub Actions
 set -euo pipefail
 
 KERNEL="$(uname -s)"

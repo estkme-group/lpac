@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# This script sets up the necessary dependencies for building with mingw-woarm64 on GitHub Runner
 set -euo pipefail
 BASE_URL="https://github.com/Windows-on-ARM-Experiments/mingw-woarm64-build"
 FILENAME="aarch64-w64-mingw32-msvcrt-toolchain.tar.gz"
