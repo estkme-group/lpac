@@ -2,6 +2,8 @@ CMakeLists.txt.user
 CMakeCache.txt
 CMakeFiles
 CMakeScripts
+CMakePresets.json
+CMakeUserPresets.json
 Testing
 Makefile
 cmake_install.cmake
@@ -24,4 +26,5 @@ lpac-*.zip
 
 # for clion ignores
 .idea
+build
 cmake-build-*
