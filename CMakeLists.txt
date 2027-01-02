@@ -1,4 +1,4 @@
-cmake_minimum_required (VERSION 3.23)
+cmake_minimum_required (VERSION 3.28)
 
 project (lpac
     VERSION 2.3.0
@@ -67,10 +67,10 @@ if(NOT CMAKE_INSTALL_RPATH)
         # SHALL use semicolon-separated list so CMake can convert to platform separator.
         set(CMAKE_INSTALL_RPATH "${RPATH_BINARY_PATH};${RPATH_BINARY_PATH}/lib")
         set(CMAKE_INSTALL_PREFIX "")
-        set(CMAKE_INSTALL_BINDIR "executables")
-        set(CMAKE_INSTALL_LIBDIR "executables/lib")
+        set(CMAKE_INSTALL_BINDIR ".")
+        set(CMAKE_INSTALL_LIBDIR "lib")
         include(GNUInstallDirs)
-        set(DRIVER_INSTALL_PATH ${CMAKE_INSTALL_FULL_BINDIR}/driver)
+        set(DRIVER_INSTALL_PATH "${CMAKE_INSTALL_BINDIR}/driver")
     elseif (UNIX)
         include(GNUInstallDirs)
         set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_FULL_LIBDIR}/lpac")
@@ -102,6 +102,7 @@ elseif (NOT NO_NETWORK)
             GIT_TAG 4818f043bda624b5738384eae3a0189b2bd1f5e1
             GIT_PROGRESS ON
             SOURCE_DIR cjson
+            EXCLUDE_FROM_ALL
     )
     FetchContent_MakeAvailable(cjson)
     set(CJSON_LIBRARY cjson)

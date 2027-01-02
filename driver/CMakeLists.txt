@@ -9,6 +9,12 @@ option(LPAC_WITH_APDU_MBIM "Build MBIM backend for MBIM devices (requires libmbi
 option(LPAC_WITH_HTTP_CURL "Build HTTP Curl interface" ON)
 cmake_dependent_option(LPAC_WITH_HTTP_WINHTTP "Build HTTP WinHTTP interface (Win32 only)" ON WIN32 OFF)
 
+function(install_driver_library target_name)
+    install(TARGETS ${target_name}
+            RUNTIME DESTINATION ${DRIVER_INSTALL_PATH}
+            LIBRARY DESTINATION ${DRIVER_INSTALL_PATH})
+endfunction()
+
 add_library(euicc-drivers SHARED)
 set_target_properties(euicc-drivers PROPERTIES LINKER_LANGUAGE C)
 target_sources(
@@ -46,12 +52,12 @@ endif()
 add_library(driver_apdu_stdio SHARED apdu/stdio.c)
 target_link_libraries(driver_apdu_stdio PRIVATE euicc euicc-drivers cjson-ext lpac-utils)
 set_target_properties(driver_apdu_stdio PROPERTIES PREFIX "")
-install(TARGETS driver_apdu_stdio LIBRARY DESTINATION ${DRIVER_INSTALL_PATH})
+install_driver_library(driver_apdu_stdio)
 
 add_library(driver_http_stdio SHARED http/stdio.c)
 target_link_libraries(driver_http_stdio PRIVATE euicc euicc-drivers cjson-ext lpac-utils)
 set_target_properties(driver_http_stdio PROPERTIES PREFIX "")
-install(TARGETS driver_http_stdio LIBRARY DESTINATION ${DRIVER_INSTALL_PATH})
+install_driver_library(driver_http_stdio)
 
 if (LPAC_WITH_APDU_PCSC)
     add_library(driver_apdu_pcsc SHARED ${CMAKE_CURRENT_SOURCE_DIR}/apdu/pcsc.c)
@@ -66,7 +72,7 @@ if (LPAC_WITH_APDU_PCSC)
         find_package(PCSCLite REQUIRED)
         target_link_libraries(driver_apdu_pcsc PRIVATE PCSCLite::PCSCLite)
     endif ()
-    install(TARGETS driver_apdu_pcsc LIBRARY DESTINATION ${DRIVER_INSTALL_PATH})
+    install_driver_library(driver_apdu_pcsc)
 endif ()
 
 if (LPAC_WITH_APDU_AT)
@@ -92,7 +98,7 @@ if (LPAC_WITH_APDU_AT)
             message(FATAL_ERROR "${target_name} is only supported on Unix and Windows platforms.")
         endif ()
 
-        install(TARGETS ${target_name} LIBRARY DESTINATION ${DRIVER_INSTALL_PATH})
+        install_driver_library(${target_name})
     endfunction()
 
     add_at_driver(driver_apdu_at "${CMAKE_CURRENT_SOURCE_DIR}/apdu/at_etsi.c")
@@ -108,7 +114,7 @@ if(LPAC_WITH_APDU_GBINDER)
     pkg_check_modules(GBINDER REQUIRED IMPORTED_TARGET libgbinder)
     pkg_check_modules(GLIB REQUIRED IMPORTED_TARGET glib-2.0)
     target_link_libraries(driver_apdu_gbinder PRIVATE PkgConfig::GBINDER PkgConfig::GLIB)
-    install(TARGETS driver_apdu_gbinder LIBRARY DESTINATION ${DRIVER_INSTALL_PATH})
+    install_driver_library(driver_apdu_gbinder)
 endif()
 
 if (LPAC_WITH_APDU_QMI OR LPAC_WITH_APDU_QMI_QRTR)
@@ -128,7 +134,7 @@ if (LPAC_WITH_APDU_QMI)
     set_target_properties(driver_apdu_qmi PROPERTIES PREFIX "")
     target_compile_definitions(qmi_common PRIVATE LPAC_WITH_DRIVER_APDU_QMI)
     target_compile_definitions(driver_apdu_qmi PRIVATE LPAC_WITH_DRIVER_APDU_QMI)
-    install(TARGETS driver_apdu_qmi LIBRARY DESTINATION ${DRIVER_INSTALL_PATH})
+    install_driver_library(driver_apdu_qmi)
 endif ()
 
 if (LPAC_WITH_APDU_QMI_QRTR)
@@ -137,7 +143,7 @@ if (LPAC_WITH_APDU_QMI_QRTR)
     set_target_properties(driver_apdu_qmi_qrtr PROPERTIES PREFIX "")
     target_compile_definitions(qmi_common PRIVATE LPAC_WITH_DRIVER_APDU_QMI_QRTR)
     target_compile_definitions(driver_apdu_qmi_qrtr PRIVATE LPAC_WITH_DRIVER_APDU_QMI_QRTR)
-    install(TARGETS driver_apdu_qmi_qrtr LIBRARY DESTINATION ${DRIVER_INSTALL_PATH})
+    install_driver_library(driver_apdu_qmi_qrtr)
 endif ()
 
 if (LPAC_WITH_APDU_UQMI)
@@ -153,7 +159,7 @@ if (LPAC_WITH_APDU_UQMI)
         target_compile_definitions(driver_apdu_uqmi PRIVATE HAVE_PIDFD)
     endif ()
 
-    install(TARGETS driver_apdu_uqmi LIBRARY DESTINATION ${DRIVER_INSTALL_PATH})
+    install_driver_library(driver_apdu_uqmi)
 endif ()
 
 if (LPAC_WITH_APDU_MBIM)
@@ -167,7 +173,7 @@ if (LPAC_WITH_APDU_MBIM)
     pkg_check_modules(MBIM_GLIB REQUIRED IMPORTED_TARGET mbim-glib>=1.26.0)
     target_link_libraries(driver_apdu_mbim PRIVATE PkgConfig::MBIM_GLIB PkgConfig::MBIM_GLIB)
 
-    install(TARGETS driver_apdu_mbim LIBRARY DESTINATION ${DRIVER_INSTALL_PATH})
+    install_driver_library(driver_apdu_mbim)
 endif ()
 
 if(LPAC_WITH_HTTP_CURL)
@@ -180,14 +186,14 @@ if(LPAC_WITH_HTTP_CURL)
         find_package(CURL REQUIRED COMPONENTS HTTPS)
         target_link_libraries(driver_http_curl PRIVATE CURL::libcurl)
     endif()
-    install(TARGETS driver_http_curl LIBRARY DESTINATION ${DRIVER_INSTALL_PATH})
+    install_driver_library(driver_http_curl)
 endif()
 
 if (LPAC_WITH_HTTP_WINHTTP)
     add_library(driver_http_winhttp SHARED ${CMAKE_CURRENT_SOURCE_DIR}/http/winhttp.c)
     target_link_libraries(driver_http_winhttp PRIVATE winhttp crypt32 euicc euicc-drivers lpac-utils)
     set_target_properties(driver_http_winhttp PROPERTIES PREFIX "")
-    install(TARGETS driver_http_winhttp LIBRARY DESTINATION ${DRIVER_INSTALL_PATH})
+    install_driver_library(driver_http_winhttp)
 endif ()
 
 # Install a pkg-config file (mainly for Linux; macOS is untested; Win32 is not supported)
@@ -197,7 +203,14 @@ if(UNIX AND NOT STANDALONE_MODE)
     install(FILES ${CMAKE_CURRENT_BINARY_DIR}/libeuicc-driver-loader.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
 endif()
 set_target_properties(euicc-drivers PROPERTIES SOVERSION ${PROJECT_VERSION_MAJOR})
-install(TARGETS euicc-drivers LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(TARGETS euicc-drivers
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
 set_target_properties(euicc-driver-loader PROPERTIES SOVERSION ${PROJECT_VERSION_MAJOR})
-install(TARGETS euicc-driver-loader LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-                                    FILE_SET public_headers DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(TARGETS euicc-driver-loader
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
+if(NOT STANDALONE_MODE)
+    install(TARGETS euicc-driver-loader
+            FILE_SET public_headers DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+endif()

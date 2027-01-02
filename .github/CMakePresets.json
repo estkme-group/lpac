@@ -1,0 +1,73 @@
+{
+  "version": 4,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 28,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "standalone",
+      "hidden": true,
+      "binaryDir": "${sourceDir}/cmake-build-ci/${presetName}",
+      "installDir": "${sourceDir}/cmake-build-ci/${presetName}",
+      "cacheVariables": {
+        "STANDALONE_MODE": "ON"
+      }
+    },
+    {
+      "name": "mingw",
+      "hidden": true,
+      "inherits": "standalone",
+      "toolchainFile": "${sourceDir}/cmake/linux-mingw.cmake",
+      "cacheVariables": {
+        "BUILD_TESTING": "OFF"
+      }
+    },
+    {
+      "name": "lpac",
+      "inherits": "standalone",
+      "cacheVariables": {
+        "LPAC_WITH_APDU_AT": "ON"
+      }
+    },
+    {
+      "name": "lpac-without-lto",
+      "inherits": "standalone",
+      "cacheVariables": {
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "OFF"
+      }
+    },
+    {
+      "name": "lpac-with-qmi",
+      "inherits": "standalone",
+      "cacheVariables": {
+        "LPAC_WITH_APDU_QMI": "ON",
+        "LPAC_WITH_APDU_QMI_QRTR": "ON",
+        "LPAC_WITH_APDU_UQMI": "ON",
+        "LPAC_WITH_APDU_MBIM": "ON"
+      }
+    },
+    {
+      "name": "lpac-with-gbinder",
+      "inherits": "standalone",
+      "cacheVariables": {
+        "LPAC_WITH_APDU_GBINDER": "ON"
+      }
+    },
+    {
+      "name": "lpac-windows-x86_64-mingw",
+      "inherits": "mingw",
+      "cacheVariables": {
+        "CMAKE_SYSTEM_PROCESSOR": "x86_64"
+      }
+    },
+    {
+      "name": "lpac-windows-arm64-mingw",
+      "inherits": "mingw",
+      "cacheVariables": {
+        "CMAKE_SYSTEM_PROCESSOR": "aarch64"
+      }
+    }
+  ]
+}
