@@ -28,28 +28,28 @@ jobs:
       matrix:
         # prettier-ignore
         build:
-          - {os: ubuntu-24.04, variant: make, name: Linux, artifact: linux-x64}
-          - {os: ubuntu-24.04-arm, variant: make, name: Linux ARM, artifact: linux-arm}
-          - {os: ubuntu-24.04, variant: make-without-lto, name: Linux (w/o LTO), artifact: linux-x64-without-lto}
-          - {os: ubuntu-24.04-arm, variant: make-without-lto, name: Linux ARM (w/o LTO), artifact: linux-arm-without-lto}
-          - {os: ubuntu-24.04, variant: make-qmi, name: Linux with QMI, artifact: linux-qmi-x64}
-          - {os: ubuntu-24.04-arm, variant: make-qmi, name: Linux ARM with QMI, artifact: linux-qmi-arm}
-          - {os: ubuntu-24.04, variant: mingw, name: Windows with MinGW, artifact: windows-x64}
-          - {os: ubuntu-24.04, variant: woa-mingw, name: Windows on ARM with MinGW, artifact: windows-arm64}
-          - {os: macos-15, variant: make, name: macOS, artifact: macos-universal}
-          - {os: macos-15, variant: make-without-lto, name: macOS (w/o LTO), artifact: macos-universal-without-lto}
+          - {os: ubuntu-26.04, variant: lpac, name: Linux, artifact: linux-x64}
+          - {os: ubuntu-26.04-arm, variant: lpac, name: Linux ARM, artifact: linux-arm}
+          - {os: ubuntu-26.04, variant: lpac-without-lto, name: Linux (w/o LTO), artifact: linux-x64-without-lto}
+          - {os: ubuntu-26.04-arm, variant: lpac-without-lto, name: Linux ARM (w/o LTO), artifact: linux-arm-without-lto}
+          - {os: ubuntu-26.04, variant: lpac-with-qmi, name: Linux with QMI, artifact: linux-qmi-x64}
+          - {os: ubuntu-26.04-arm, variant: lpac-with-qmi, name: Linux ARM with QMI, artifact: linux-qmi-arm}
+          - {os: ubuntu-26.04, variant: lpac-windows-x86_64-mingw, name: Windows with MinGW, artifact: windows-x64}
+          - {os: ubuntu-26.04, variant: lpac-windows-arm64-mingw, name: Windows on ARM with MinGW, artifact: windows-arm64}
+          - {os: macos-26, variant: lpac, name: macOS, artifact: macos-universal}
+          - {os: macos-26, variant: lpac-without-lto, name: macOS (w/o LTO), artifact: macos-universal-without-lto}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Setup Toolchain
+      - name: Setup Toolchain (Linux)
         run: .github/scripts/setup-debian.sh ${{ matrix.build.variant }}
         if: runner.os == 'Linux'
 
-      - name: Setup Toolchain
+      - name: Setup Toolchain (macOS)
         if: runner.os == 'macOS'
         run: brew install criterion
 
@@ -60,21 +60,21 @@ jobs:
         run: echo "SHA7=$(echo ${GITHUB_SHA} | cut -c1-7)" >> $GITHUB_ENV
 
       - name: Upload ${{ matrix.build.name }} to Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lpac-${{ env.SHA7 }}-${{ matrix.build.artifact }}
           path: ${{ github.workspace }}/build/*.*
 
   release:
     name: Release
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-slim
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     permissions:
       contents: write
     steps:
       - name: Download Artifact
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v7
         with:
           merge-multiple: true
           pattern: "*"
@@ -85,7 +85,7 @@ jobs:
           sha1sum * >> $GITHUB_OUTPUT
           echo 'EOF' >> $GITHUB_OUTPUT
       - name: Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           body: |
             ```plain
