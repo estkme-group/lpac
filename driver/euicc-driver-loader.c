@@ -28,6 +28,7 @@
 #    include <dlfcn.h>
 #    include <libgen.h>
 #    include <mach-o/dyld.h>
+#    include <mach-o/loader.h>
 #    include <sys/syslimits.h>
 #elif defined(_WIN32)
 #    include <errhandlingapi.h>
@@ -130,6 +131,27 @@ static char *get_origin() {
  */
 #if defined(__ANDROID__) || defined(ANDROID)
 static char *get_runpath() { return strdup("$ORIGIN"); }
+#elif defined(__APPLE__) && defined(__MACH__)
+static char *get_runpath() {
+    const struct mach_header *header = _dyld_get_image_header(0);
+    if (header == NULL) {
+        return NULL;
+    }
+
+    size_t header_size = sizeof(struct mach_header);
+    if (header->magic == MH_MAGIC_64) {
+        header_size = sizeof(struct mach_header_64);
+    }
+    const struct load_command *command = (const struct load_command *)((const char *)header + header_size);
+    for (uint32_t i = 0; i < header->ncmds; ++i) {
+        if (command->cmd == LC_RPATH) {
+            const struct rpath_command *rpath = (const struct rpath_command *)command;
+            return strdup((const char *)rpath + rpath->path.offset);
+        }
+        command = (const struct load_command *)((const char *)command + command->cmdsize);
+    }
+    return strdup("@loader_path");
+}
 #elif defined(__GLIBC__) || defined(__linux__) || defined(__FreeBSD__) || (defined(__sun) && defined(__SVR4))
 static char *get_runpath() {
     void *handle = dlopen(NULL, RTLD_NOW);
