@@ -17,6 +17,11 @@ lpac-with-qmi)
     # Requires Ubuntu 26.04 or newer
     apt install -y libqmi-glib-dev
     ;;
+lpac-with-gbinder)
+    # Requires Ubuntu 26.04 or newer
+    curl -s https://repo.waydro.id | sudo bash -s resolute
+    apt install -y libgbinder-dev libglib2.0-dev
+    ;;
 lpac-windows-x86_64-mingw)
     apt install -y gcc-mingw-w64 g++-mingw-w64
     ;;

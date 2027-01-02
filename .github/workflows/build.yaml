@@ -33,7 +33,7 @@ jobs:
           - {os: ubuntu-26.04, variant: lpac-without-lto, name: Linux (w/o LTO), artifact: linux-x64-without-lto}
           - {os: ubuntu-26.04-arm, variant: lpac-without-lto, name: Linux ARM (w/o LTO), artifact: linux-arm-without-lto}
           - {os: ubuntu-26.04, variant: lpac-with-qmi, name: Linux with QMI, artifact: linux-qmi-x64}
-          - {os: ubuntu-26.04-arm, variant: lpac-with-qmi, name: Linux ARM with QMI, artifact: linux-qmi-arm}
+          - {os: ubuntu-26.04, variant: lpac-with-gbinder, name: Linux with gBinder, artifact: linux-gbinder-x64}
           - {os: ubuntu-26.04, variant: lpac-windows-x86_64-mingw, name: Windows with MinGW, artifact: windows-x64}
           - {os: ubuntu-26.04, variant: lpac-windows-arm64-mingw, name: Windows on ARM with MinGW, artifact: windows-arm64}
           - {os: macos-26, variant: lpac, name: macOS, artifact: macos-universal}
