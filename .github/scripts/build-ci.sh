@@ -4,101 +4,51 @@ set -euo pipefail
 
 SCRIPT_DIR="$(dirname -- "${BASH_SOURCE[0]}")"
 
+# shellcheck source=./functions.sh
 source "$SCRIPT_DIR/functions.sh"
 
-BUILD="$(mktemp -d)"
-PKGDIR="$(mktemp -d)"
+export PRESET BUNDLE DESTDIR TEST_DRIVER RUN_TESTS
+PRESET="${1:-}"
+DESTDIR="$(mktemp -d)"
+TEST_DRIVER=0
+RUN_TESTS=1
 ARTIFACT="$WORKSPACE/build"
 
-mkdir -p "$ARTIFACT"
-mkdir -p "$BUILD"
-
-trap 'rm -rf '"$BUILD" EXIT
-
-cd "$BUILD"
-
-case "${1:-}" in
-make)
-    cmake "$WORKSPACE" -DSTANDALONE_MODE=ON -DLPAC_WITH_APDU_AT=ON
-    make -j VERBOSE=1
-    ctest --parallel --output-on-failure
-    make DESTDIR="$PKGDIR" install
-
-    test-driver-available # test driver loader works
-
-    copy-license "$PKGDIR/executables"
-    copy-usage "$PKGDIR/executables"
-    create-bundle "$ARTIFACT/lpac-$KERNEL-$MACHINE.zip" "$PKGDIR/executables"
+case "$PRESET" in
+lpac | lpac-with-* | lpac-without-*)
+    BUNDLE="${PRESET//lpac/lpac-$KERNEL-$MACHINE}.zip"
+    if [[ "$PRESET" == lpac ]]; then
+        TEST_DRIVER=1
+    fi
     ;;
-make-qmi)
-    cmake "$WORKSPACE" \
-        -DSTANDALONE_MODE=ON \
-        -DLPAC_WITH_APDU_QMI=ON \
-        -DLPAC_WITH_APDU_QMI_QRTR=ON \
-        -DLPAC_WITH_APDU_UQMI=ON \
-        -DLPAC_WITH_APDU_MBIM=ON
-    make -j VERBOSE=1
-    ctest --parallel --output-on-failure
-    make DESTDIR="$PKGDIR" install
-    copy-license "$PKGDIR/executables"
-    copy-usage "$PKGDIR/executables"
-    create-bundle "$ARTIFACT/lpac-$KERNEL-$MACHINE-with-qmi.zip" "$PKGDIR/executables"
-    ;;
-make-gbinder)
-    cmake "$WORKSPACE" -DSTANDALONE_MODE=ON -DLPAC_WITH_APDU_GBINDER=ON
-    make -j VERBOSE=1
-    ctest --parallel --output-on-failure
-    make DESTDIR="$PKGDIR" install
-    copy-license "$PKGDIR/executables"
-    copy-usage "$PKGDIR/executables"
-    create-bundle "$ARTIFACT/lpac-$KERNEL-$MACHINE-with-gbinder.zip" "$PKGDIR/executables"
-    ;;
-make-without-lto)
-    cmake "$WORKSPACE" -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF -DSTANDALONE_MODE=ON
-    make -j VERBOSE=1
-    ctest --parallel --output-on-failure
-    make DESTDIR="$PKGDIR" install
-
-    test-driver-available # test driver loader works
-
-    copy-license "$PKGDIR/executables"
-    copy-usage "$PKGDIR/executables"
-    create-bundle "$ARTIFACT/lpac-$KERNEL-$MACHINE-without-lto.zip" "$PKGDIR/executables"
-    ;;
-mingw)
-    # FIXME: no criterion package available for MinGW in Debian
-    cmake "$WORKSPACE" -DSTANDALONE_MODE=ON -DCMAKE_TOOLCHAIN_FILE=./cmake/linux-mingw64.cmake -DBUILD_TESTING=OFF
-    make -j VERBOSE=1
-    #ctest --parallel --output-on-failure
-    make DESTDIR="$PKGDIR" install
-    copy-curl-win "$PKGDIR/executables/lib"
-    copy-license "$PKGDIR/executables"
-    copy-usage "$PKGDIR/executables"
-    create-bundle "$ARTIFACT/lpac-windows-x86_64-mingw.zip" "$PKGDIR/executables"
-    ;;
-woa-mingw)
-    # FIXME: no criterion package available for MinGW in Debian
-    cmake "$WORKSPACE" -DSTANDALONE_MODE=ON -DCMAKE_TOOLCHAIN_FILE=./cmake/linux-mingw64-woa.cmake -DBUILD_TESTING=OFF
-    make -j VERBOSE=1
-    #ctest --parallel --output-on-failure
-    make DESTDIR="$PKGDIR" install
-    copy-curl-woa "$PKGDIR/executables/lib"
-    copy-license "$PKGDIR/executables"
-    copy-usage "$PKGDIR/executables"
-    create-bundle "$ARTIFACT/lpac-windows-arm64-mingw.zip" "$PKGDIR/executables"
-    ;;
-woa-zig)
-    cmake "$WORKSPACE" -DSTANDALONE_MODE=ON -DCMAKE_TOOLCHAIN_FILE=./cmake/aarch64-windows-zig.cmake
-    make -j VERBOSE=1
-    ctest --parallel --output-on-failure
-    make DESTDIR="$PKGDIR" install
-    copy-curl-woa "$PKGDIR/executables/lib"
-    copy-license "$PKGDIR/executables"
-    copy-usage "$PKGDIR/executables"
-    create-bundle "$ARTIFACT/lpac-windows-arm64-zig.zip" "$PKGDIR/executables"
+lpac-windows-*)
+    BUNDLE="$PRESET.zip"
+    if preset-inherits-from "$PRESET" mingw; then
+        RUN_TESTS=0 # FIXME: no criterion package available for MinGW in Debian
+    fi
     ;;
 *)
-    echo "Usage: $0 {make,debian,mingw,woa-mingw,woa-zig}"
+    printf 'Usage: %s [configure preset]\n' "$0"
+    cmake --list-presets=configure
     exit 1
     ;;
 esac
+
+BUILD="$WORKSPACE/cmake-build-ci/$PRESET"
+mkdir -p "$ARTIFACT" "$BUILD"
+
+cd "$WORKSPACE" || exit 1
+cmake --preset "$PRESET"
+cmake --build "$BUILD" --clean-first --target install --parallel
+
+if [[ "$RUN_TESTS" == 1 ]]; then
+    ctest --test-dir "$BUILD" --output-on-failure --parallel
+fi
+
+if [[ "$TEST_DRIVER" == 1 ]]; then
+    test-driver-available # test driver loader works
+fi
+
+trap 'rm -rf '"$DESTDIR" EXIT
+prepare-bundle "$PRESET" "$DESTDIR"
+create-bundle "$ARTIFACT/$BUNDLE" "$DESTDIR"

@@ -8,9 +8,7 @@ MACHINE="$(uname -m)"
 export KERNEL MACHINE
 
 export WORKSPACE="${GITHUB_WORKSPACE:-$(pwd)}"
-export CURL_VERSION="8.20.0_5"
-export MINGW_CURL_WIN64_BLOB="https://curl.se/windows/dl-$CURL_VERSION/curl-$CURL_VERSION-win64-mingw.zip"
-export MINGW_CURL_WIN64A_BLOB="https://curl.se/windows/dl-$CURL_VERSION/curl-$CURL_VERSION-win64a-mingw.zip"
+export CMAKE_PRESETS_FILE="$WORKSPACE/.github/CMakePresets.json"
 
 case "$KERNEL" in
 Linux)
@@ -22,65 +20,58 @@ Darwin)
     ;;
 esac
 
-function download {
-    local URL SAVED_PATH SAVED_DIR
-    URL="$1"
+function copy-curl {
+    local NAME="$1" OUTPUT="$2" SAVED_PATH
     SAVED_PATH="$(mktemp)"
-    SAVED_DIR="$(mktemp -d)"
-    wget --no-verbose "$URL" -O "$SAVED_PATH"
-    case "$URL" in
-    *.zip)
-        unzip -q -d "$SAVED_DIR" "$SAVED_PATH"
-        rm "$SAVED_PATH"
-        echo "$SAVED_DIR"
+    trap 'rm -rf '"$SAVED_PATH" RETURN
+    wget -nv "https://curl.se/windows/latest.cgi?p=$NAME" -O "$SAVED_PATH"
+    mkdir -p "$OUTPUT/LICENSES"
+    unzip -p "$SAVED_PATH" "curl-*-mingw/bin/libcurl-*.dll" >"$OUTPUT/libcurl.dll"
+    unzip -p "$SAVED_PATH" "curl-*-mingw/COPYING.txt" >"$OUTPUT/LICENSES/libcurl.txt"
+}
+
+function prepare-bundle {
+    local PRESET="$1"
+    local DESTDIR="$2"
+    case "$PRESET" in
+    *x86_64*)
+        copy-curl "win64-mingw.zip" "$DESTDIR"
         ;;
-    *)
-        echo "$SAVED_PATH"
+    *arm64*)
+        copy-curl "win64a-mingw.zip" "$DESTDIR"
         ;;
     esac
-}
-
-function copy-license {
-    local OUTPUT="$1"
-
-    cp -v -r "$WORKSPACE/LICENSES" "$OUTPUT"
-    cp -v "$WORKSPACE/REUSE.toml" "$OUTPUT"
-}
-
-function copy-curl-woa {
-    local OUTPUT="$1"
-
-    CURL="$(download "$MINGW_CURL_WIN64A_BLOB")"
-    cp -v "$CURL"/curl-*-mingw/bin/libcurl-arm64.dll "$OUTPUT/libcurl.dll"
-    cp -v "$CURL"/curl-*-mingw/COPYING.txt "$OUTPUT/LICENSE-libcurl"
-    rm -v -rf "$CURL"
-}
-
-function copy-curl-win {
-    local OUTPUT="$1"
-
-    CURL="$(download "$MINGW_CURL_WIN64_BLOB")"
-    cp -v "$CURL"/curl-*-mingw/bin/libcurl-x64.dll "$OUTPUT/libcurl.dll"
-    cp -v "$CURL"/curl-*-mingw/COPYING.txt "$OUTPUT/LICENSE-libcurl"
-    rm -v -rf "$CURL"
-}
-
-function copy-usage {
-    local OUTPUT="$1"
-
-    cp -v "$WORKSPACE/docs/USAGE.md" "$OUTPUT/README.md"
+    # LICENSE files
+    cp -R "$WORKSPACE/LICENSES" "$DESTDIR"
+    cp "$WORKSPACE/REUSE.toml" "$DESTDIR/REUSE.toml"
+    # README file
+    cp "$WORKSPACE/docs/USAGE.md" "$DESTDIR/README.md"
 }
 
 function create-bundle {
-    local BUNDLE_FILE="$1"
-    local INPUT_DIR="$2"
-
+    local BUNDLE_FILE="$1" INPUT_DIR="$2" SAVED_PATH
+    SAVED_PATH="$(mktemp lpac.XXXXXX.zip)"
     pushd "$INPUT_DIR"
-    zip -v -r "$BUNDLE_FILE" ./*
+    find . -type f -print0 | sort -z | xargs -0 sha256sum >SHA256SUMS.txt
+    zip -v -r9 "$SAVED_PATH" ./*
     popd
+    mv "$SAVED_PATH" "$BUNDLE_FILE"
+}
+function test-driver-available {
+    env LPAC_APDU=stdio LPAC_HTTP=stdio "$DESTDIR/lpac" driver list |
+        jq --exit-status '.payload | [isempty(.LPAC_APDU), isempty(.LPAC_HTTP) | not] | all'
 }
 
-function test-driver-available {
-    env LPAC_APDU=stdio LPAC_HTTP=stdio "$PKGDIR/executables/lpac" driver list | \
-        jq --exit-status '.payload | [isempty(.LPAC_APDU), isempty(.LPAC_HTTP) | not] | all'
+function cmake {
+    if [[ "$*" =~ "--preset" || "$*" =~ "--list-presets" ]]; then
+        env cmake "$@" --presets-file "$CMAKE_PRESETS_FILE"
+    else
+        env cmake "$@"
+    fi
+}
+
+function preset-inherits-from {
+    jq --arg name "$1" --arg inherit "$2" --exit-status \
+        '.configurePresets[] | select(.name == $name and .inherits == $inherit)' \
+        "$CMAKE_PRESETS_FILE" >/dev/null
 }
