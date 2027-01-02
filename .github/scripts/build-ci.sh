@@ -7,9 +7,12 @@ SCRIPT_DIR="$(dirname -- "${BASH_SOURCE[0]}")"
 # shellcheck source=./functions.sh
 source "$SCRIPT_DIR/functions.sh"
 
-export PRESET BUNDLE DESTDIR TEST_DRIVER RUN_TESTS
-PRESET="${1:-}"
+# https://cmake.org/cmake/help/latest/envvar/DESTDIR.html
+export DESTDIR
 DESTDIR="$(mktemp -d)"
+trap 'rm -rf '"$DESTDIR" EXIT
+
+PRESET="${1:-}"
 TEST_DRIVER=0
 RUN_TESTS=1
 ARTIFACT="$WORKSPACE/build"
@@ -50,6 +53,5 @@ if [[ "$TEST_DRIVER" == 1 ]]; then
     test-driver-available # test driver loader works
 fi
 
-trap 'rm -rf '"$DESTDIR" EXIT
 prepare-bundle "$PRESET" "$DESTDIR"
 create-bundle "${ARTIFACT:?}/$BUNDLE" "$DESTDIR"

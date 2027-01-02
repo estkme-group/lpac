@@ -10,17 +10,14 @@ export KERNEL MACHINE
 export WORKSPACE="${GITHUB_WORKSPACE:-$(pwd)}"
 export CMAKE_PRESETS_FILE="$WORKSPACE/.github/CMakePresets.json"
 export CMAKE_GENERATOR="Ninja"
-export CMAKE_BUILD_PARALLEL_LEVEL="4"
 
 case "$KERNEL" in
 Linux)
     KERNEL="linux"
-    CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)"
     ;;
 Darwin)
     KERNEL="darwin"
     MACHINE="universal"
-    CMAKE_BUILD_PARALLEL_LEVEL="$(sysctl -n hw.ncpu)"
     ;;
 esac
 
